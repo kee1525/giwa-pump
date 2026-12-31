@@ -1,0 +1,19 @@
+{
+  "name": "giwa-pump",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GIWA PUMP — token launchpad for GIWA Sepolia (chain 91342) built with @ammora-protocol/sdk 0.4.4. Preview-first: no signature without explicit confirmation.",
+  "scripts": {
+    "build": "esbuild src/app.mjs --bundle --format=esm --outfile=app.js",
+    "serve": "node scripts/serve.mjs",
+    "read-live": "node scripts/read-live.mjs"
+  },
+  "dependencies": {
+    "@ammora-protocol/sdk": "0.4.4",
+    "viem": "2.55.18"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.0"
+  }
+}

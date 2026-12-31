@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIWA PUMP — token launchpad on GIWA Sepolia</title>
+<meta name="description" content="GIWA PUMP is a preview-first token launchpad for GIWA Sepolia (chain 91342), built with @ammora-protocol/sdk 0.4.4.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">🚀 GIWA PUMP</div>
+  <div class="head-right">
+    <span class="badge" id="chainName">GIWA Sepolia · 91342</span>
+    <button id="connect">Connect wallet</button>
+    <span id="wallet" class="muted"></span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Launch &amp; trade on GIWA Sepolia.</h1>
+    <p>Preview-first launchpad built with the pinned Ammora SDK
+    (<code>@ammora-protocol/sdk@0.4.4</code>) and its reviewed auto-route V4
+    deployment catalog. Every transaction shows its plan and expected fees
+    first — nothing asks for a signature until you press Confirm.</p>
+    <div class="stats">
+      <div class="stat"><span>Network</span><b>GIWA Sepolia · 91342</b></div>
+      <div class="stat"><span>Latest block</span><b id="block">…</b></div>
+      <div class="stat"><span>Deployment slot</span><b id="slot">…</b></div>
+      <div class="stat"><span>Wallet balance</span><b id="balance">—</b></div>
+    </div>
+    <p class="muted">Testnet only. Get test ETH from
+      <a href="https://faucet.giwa.io" target="_blank" rel="noopener">faucet.giwa.io</a>.
+      Curve trades settle in the curve's quote token (WETH on the configs below);
+      wrap ETH first if you need WETH.</p>
+  </section>
+
+  <section class="card" id="fees">
+    <h2>1 · Launch fee preset</h2>
+    <p>Preferred owner fee: <b>1.5%</b> — <span class="ok" id="preferredStatus">supported</span>.
+    Verified 31 Dec 2026 by scanning the on-chain Config Registry:
+    335 enabled configs, 63 of them at exactly 150 bps (1.5%).
+    Pick any supported preset; the launch must use an enabled Config whose
+    <code>cliffFeeBps</code> matches your pick.</p>
+    <div id="feePresets" class="presets"></div>
+    <label>Creator share of the non-protocol fee: <b id="creatorShareOut">80%</b>
+      <input id="creatorShare" type="range" min="0" max="100" step="1" value="80">
+    </label>
+    <p class="muted">How a 1 ETH trading fee splits at the selected preset
+    (protocol keeps 20% of the fee; SDK <code>previewAmmoraLaunchFeeDistribution</code>):</p>
+    <div id="feeBreakdown"></div>
+  </section>
+
+  <section class="card" id="create">
+    <h2>2 · Create a token</h2>
+    <p class="muted">Creates a token + bonding curve through the pinned LaunchFactory
+    under an existing enabled Config. <b>Warning:</b> partner fees and LP shares go to
+    that Config's recipients. For your own launchpad economics, register your own
+    Config first (see README) and enter its ID here.</p>
+    <div class="grid">
+      <label>Token name <input id="tokenName" value="GIWA PUMP Test" maxlength="64"></label>
+      <label>Symbol <input id="tokenSymbol" value="GPUMP" maxlength="16"></label>
+      <label>Metadata URI <input id="metadataURI" placeholder="ipfs://… or https://… (blank = inline data URI)"></label>
+      <label>Config ID <input id="configId" type="number" min="1" step="1" placeholder="e.g. 339"></label>
+    </div>
+    <div class="actions">
+      <button id="findConfig" class="secondary">Find enabled Config at selected fee</button>
+      <button id="verifyConfig" class="secondary">Verify Config</button>
+      <button id="previewCreate">Preview creation</button>
+    </div>
+    <div id="configInfo" class="info"></div>
+  </section>
+
+  <section class="card" id="trade">
+    <h2>3 · Bonding-curve market</h2>
+    <label>Curve address
+      <input id="curve" value="0x2aa6A4ecec44eA8D901e8e209c3D2ed71D8469a1" spellcheck="false">
+    </label>
+    <p class="muted">Prefilled with a curve that was actively trading when this page was
+    built (31 Dec 2026). Paste any V4 launch curve from the pinned factory.</p>
+    <div class="actions"><button id="loadMarket" class="secondary">Load market</button></div>
+    <div id="marketInfo" class="info"></div>
+
+    <h3>Graduation</h3>
+    <div class="bar"><div id="gradBar"></div></div>
+    <div id="gradInfo" class="info">Load a market to see graduation progress.</div>
+    <div class="actions"><button id="previewMigrate" class="secondary" disabled>Preview migration</button></div>
+
+    <h3>Quote &amp; trade</h3>
+    <div class="grid">
+      <label>Side
+        <select id="side"><option value="buy">Buy (quote → token)</option><option value="sell">Sell (token → quote)</option></select>
+      </label>
+      <label>Amount in <input id="amountIn" type="number" min="0" step="any" value="0.0001"></label>
+      <label>Slippage (bps) <input id="slippage" type="number" min="0" max="5000" step="1" value="100"></label>
+    </div>
+    <div class="actions">
+      <button id="quoteBtn" class="secondary">Get quote</button>
+      <button id="previewSwap">Preview trade plan</button>
+    </div>
+    <div id="quoteInfo" class="info"></div>
+  </section>
+
+  <section class="card plan" id="planCard" hidden>
+    <h2>Transaction plan — review before signing</h2>
+    <div id="planBody"></div>
+    <label class="check"><input type="checkbox" id="planAck">
+      I reviewed this plan, its fees and its minimum output. Testnet only.</label>
+    <div class="actions">
+      <button id="confirmPlan" disabled>Confirm &amp; sign in wallet</button>
+      <button id="cancelPlan" class="secondary">Cancel</button>
+    </div>
+    <div id="planResult" class="info"></div>
+  </section>
+
+  <section class="card">
+    <h2>Pinned deployment (SDK catalog)</h2>
+    <p class="muted">Addresses from <code>giwaSepoliaAutoRouteDeployment</code> in
+    <code>@ammora-protocol/sdk@0.4.4</code>. Nothing is hardcoded from screenshots.</p>
+    <div id="contracts"></div>
+  </section>
+
+  <footer>
+    <p>GIWA PUMP · GIWA Sepolia testnet · Ammora SDK 0.4.4 ·
+    Preview-first: no signature without explicit confirmation.</p>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
